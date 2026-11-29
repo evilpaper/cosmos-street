@@ -135,10 +135,12 @@ function makeRun(playingTicks, startTime = 0) {
   let carriedAngels = [];
   let eggs = [];
   let sparkles = [];
+  let floatingTexts = [];
   let compulsions = [];
   let cosmicEggExplosions = [];
   let relicTellies = [];
   let score = 0;
+  let firstAngelHintShown = false;
   let highScoreUpdated = false;
   let spawnStageIndex = 0;
   let eggsSpawnedInStage = 0;
@@ -199,6 +201,10 @@ function makeRun(playingTicks, startTime = 0) {
 
     for (const sparkle of sparkles) {
       sparkle.draw(screen);
+    }
+
+    for (const floatingText of floatingTexts) {
+      floatingText.draw();
     }
 
     for (const compulsion of compulsions) {
@@ -352,6 +358,13 @@ function makeRun(playingTicks, startTime = 0) {
     }
     sparkles = sparkles.filter((sparkle) => !sparkle.isDone());
 
+    for (const floatingText of floatingTexts) {
+      floatingText.update();
+    }
+    floatingTexts = floatingTexts.filter(
+      (floatingText) => !floatingText.isDone(),
+    );
+
     for (const compulsion of compulsions) {
       compulsion.update();
     }
@@ -399,6 +412,12 @@ function makeRun(playingTicks, startTime = 0) {
       if (!checkCollision(player, angel.getHitbox())) continue;
       collectAngel(angel);
       sparkles.push(makeSparkle(angel.x, angel.y - 8));
+      if (!firstAngelHintShown) {
+        firstAngelHintShown = true;
+        floatingTexts.push(
+          makeFloatingText("Air Jump", angel.x + ANGEL_WIDTH / 2, angel.y - 8),
+        );
+      }
     }
   }
 
