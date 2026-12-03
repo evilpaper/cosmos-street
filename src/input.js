@@ -171,6 +171,18 @@ const TOUCH_EVENT_TYPES = [
   "touchcancel",
 ];
 
+// iOS Safari does not deliver touch events to window when the page is inside
+// an iframe (itch.io) unless document has touch listeners too. PICO-8 added
+// these empty listeners for that in 0.2.1. A function, so dispatch does not
+// throw trying to call handleEvent on an empty object.
+function enableTouchEventsInIframe() {}
+
+for (const eventType of ["touchstart", "touchmove", "touchend"]) {
+  document.addEventListener(eventType, enableTouchEventsInIframe, {
+    passive: true,
+  });
+}
+
 for (const eventType of TOUCH_EVENT_TYPES) {
   window.addEventListener(eventType, handleTouchEvent, {
     passive: false,
