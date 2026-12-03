@@ -415,6 +415,9 @@ function makeRun(playingTicks, startTime = 0) {
       if (!firstAngelHintShown) {
         firstAngelHintShown = true;
         floatingTexts.push(
+          makeFloatingText("+1", angel.x + ANGEL_WIDTH / 2, angel.y - 20),
+        );
+        floatingTexts.push(
           makeFloatingText("Air Jump", angel.x + ANGEL_WIDTH / 2, angel.y - 8),
         );
       }
