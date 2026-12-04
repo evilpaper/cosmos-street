@@ -15,12 +15,19 @@ function setSkating(player) {
   player.totalFrames = 2;
   player.ticksPerFrame = 16;
   player.ground = "skating";
-  scrollSpeed = SCROLL_SPEED_SKATING;
+  // A jetpack slowdown stays until the player speeds up. Skating does not raise it.
+  scrollSpeed = player.slowedScrollSpeed ?? SCROLL_SPEED_SKATING;
 }
 
 function setBraking(player) {
   player.totalFrames = 1;
   player.ground = "braking";
+  // Landing remembers braking as the ground state. Without LEFT still held,
+  // that is not a new brake, so a jetpack slowdown stays as it is.
+  if (player.slowedScrollSpeed !== null && !btn(BUTTONS.LEFT)) {
+    scrollSpeed = player.slowedScrollSpeed;
+    return;
+  }
   scrollSpeed = SCROLL_SPEED_BRAKING;
 }
 
@@ -28,6 +35,13 @@ function setSpeeding(player) {
   player.totalFrames = 2;
   player.ticksPerFrame = 8;
   player.ground = "speeding";
+  // Landing can re-enter speeding because that was the ground state.
+  // Only a held RIGHT is the player speeding up, and that clears the slowdown.
+  if (player.slowedScrollSpeed !== null && !btn(BUTTONS.RIGHT)) {
+    scrollSpeed = player.slowedScrollSpeed;
+    return;
+  }
+  player.slowedScrollSpeed = null;
   scrollSpeed = SCROLL_SPEED_SPEEDING;
 }
 
@@ -78,6 +92,21 @@ function drawCrouched(player, screen) {
     26,
     35,
   );
+}
+
+/**
+ * Forward speed while the exhaust is firing. `slow` starts at
+ * JETPACK_SCROLL_SLOW_START and reaches 1 when the thrust is at its max.
+ * The speed eases from the speed of the jump toward braking, and never rises
+ * above `base`.
+ */
+function jetpackScrollSpeed(base, ticks) {
+  const slow = Math.min(
+    JETPACK_SCROLL_SLOW_START + ticks * JETPACK_SCROLL_SLOW_RAMP,
+    JETPACK_SCROLL_SLOW_MAX,
+  );
+  const eased = base + (SCROLL_SPEED_BRAKING - base) * slow;
+  return Math.min(base, eased);
 }
 
 function drawObliterating(player, screen) {
@@ -200,6 +229,10 @@ const player = {
   jetpackLocked: false,
   jetpackTicks: 0,
   jetpackThrust: 0,
+  // Speed the exhaust is easing from. Null while the exhaust is off.
+  jetpackScrollBase: null,
+  // Forward speed left by the exhaust. Stays until the player speeds up.
+  slowedScrollSpeed: null,
 
   reset() {
     this.animationTick = 0;
@@ -212,6 +245,8 @@ const player = {
     this.jetpackLocked = false;
     this.jetpackTicks = 0;
     this.jetpackThrust = 0;
+    this.jetpackScrollBase = null;
+    this.slowedScrollSpeed = null;
     this.plume = makePlume();
     this.state = "skating";
     playerStates.skating.enter(this);
@@ -231,22 +266,37 @@ const player = {
   },
 
   /**
-   * Sets this frame's jetpack thrust. Holding LEFT while falling slows the fall,
-   * more the longer it is held. Releasing LEFT resets the build-up.
+   * Sets this frame's jetpack thrust. Holding LEFT while falling slows the fall
+   * and eases forward speed toward braking, more the longer it is held.
+   * Releasing LEFT resets the build-up. The slower speed stays until the
+   * player speeds up on the ground.
    */
   updateJetpack() {
     if (!btn(BUTTONS.LEFT)) {
       this.jetpackLocked = false;
       this.jetpackTicks = 0;
+      this.jetpackScrollBase = null;
       return;
     }
     if (this.jetpackLocked || this.dy < 0) {
       return;
     }
+    if (this.jetpackScrollBase === null) {
+      this.jetpackScrollBase = scrollSpeed;
+    }
     this.jetpackThrust = Math.min(
       JETPACK_THRUST_START + this.jetpackTicks * JETPACK_THRUST_RAMP,
       JETPACK_THRUST_MAX,
     );
+    // Over and the ending zero scrollSpeed before this update. The exhaust
+    // only sheds speed, so a world that is already stopped stays stopped.
+    if (scrollSpeed > 0) {
+      scrollSpeed = Math.min(
+        scrollSpeed,
+        jetpackScrollSpeed(this.jetpackScrollBase, this.jetpackTicks),
+      );
+      this.slowedScrollSpeed = scrollSpeed;
+    }
     this.jetpackTicks += 1;
   },
 

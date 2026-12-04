@@ -19,7 +19,7 @@ The game runs right in the browser, just plain HTML, CSS, and JavaScript, no fra
 - Jump = Arrow Up
 - Slow down = Arrow Left
 - Speed up = Arrow Right
-- Jetpack = Hold Arrow Left in the air to fire your jetpack. It won't lift you, but the longer you hold, the softer the fall.
+- Jetpack = Hold Arrow Left in the air to fire your jetpack. It won't lift you, but the longer you hold, the softer the fall, and the closer your forward speed gets to braking. That slower speed stays after you land, until you speed up.
 - Sound on/off = S
 
 - Each carried Astro Angel grants you an air jump. Use it wisely.

@@ -9,6 +9,11 @@ const JETPACK_THRUST_RAMP = 0.08; // Added per tick the jetpack is held while fa
 const JETPACK_THRUST_MAX = 1;
 // Below 1 the floored y would stop changing, so the player would hover.
 const JETPACK_MIN_FALL_SPEED = 1;
+// How far the exhaust pulls forward speed toward braking, from 0 to 1.
+// Reaches 1 on the same hold that maxes the thrust.
+const JETPACK_SCROLL_SLOW_START = 0.2;
+const JETPACK_SCROLL_SLOW_RAMP = 0.08;
+const JETPACK_SCROLL_SLOW_MAX = 0.4;
 const SCROLL_SPEED_BRAKING = 0.2;
 const SCROLL_SPEED_SKATING = 1.8;
 const SCROLL_SPEED_SPEEDING = 2.6;
